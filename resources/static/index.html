@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CHITRA - Content Transformation Platform</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- Lucide Vector Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+  <!-- Top Header Bar -->
+  <header class="app-header">
+    <div class="header-container">
+      <!-- Left spacer for symmetry -->
+      <div style="width: 40px;" class="desktop-only"></div>
+
+      <!-- Center Brand & Model Mode Toggle -->
+      <div class="header-brand-wrap">
+        <h1 class="brand-title">CHITRA</h1>
+
+        <div class="model-toggle-pill" role="tablist">
+          <button type="button" id="modelOfflineBtn" class="model-pill-btn active" role="tab">
+            Offline Model
+          </button>
+          <button type="button" id="modelOnlineBtn" class="model-pill-btn" role="tab">
+            Online Model
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: Info Button -->
+      <div>
+        <button type="button" id="openInfoBtn" class="header-icon-btn" title="System Information">
+          <i data-lucide="info" style="width: 20px; height: 20px;"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Layout -->
+  <main class="main-wrapper">
+
+    <!-- Error Alert Banner -->
+    <div id="alertBanner" class="alert-banner" style="display: none;">
+      <div class="alert-content">
+        <i data-lucide="alert-circle" style="width: 20px; height: 20px; color: #F87171; flex-shrink: 0;"></i>
+        <span><strong style="color: #F87171;">Error: </strong><span id="alertMessageText">Something went wrong.</span></span>
+      </div>
+      <button type="button" id="closeAlertBtn" class="alert-close" title="Dismiss error">
+        <i data-lucide="x" style="width: 18px; height: 18px;"></i>
+      </button>
+    </div>
+
+    <!-- Window 1: Upload Hero & Intake Stage -->
+    <section class="hero-window">
+      <!-- Circular Expand/Collapse Toggle Button in Center -->
+      <div class="expand-toggle-wrapper">
+        <button type="button" id="expandToggleBtn" class="expand-toggle-btn" title="Toggle Intake Window">
+          <i data-lucide="plus" style="width: 22px; height: 22px;"></i>
+        </button>
+      </div>
+
+      <!-- Hero Intake Window Card -->
+      <div id="heroCard" class="hero-card">
+        
+        <!-- Symmetrical Mode Switcher (Upload Documents vs Text Prompt) -->
+        <div class="mode-switcher-wrap">
+          <div class="mode-switcher-pill">
+            <button type="button" id="modeUploadBtn" class="mode-switch-btn active">
+              Upload Documents
+            </button>
+            <button type="button" id="modePromptBtn" class="mode-switch-btn">
+              Text Prompt
+            </button>
+          </div>
+        </div>
+
+        <!-- Hidden Native File Input -->
+        <input type="file" id="fileInput" multiple accept=".pdf,.docx,.doc,.txt,.md" style="display: none;">
+
+        <!-- Mode A: Upload Documents Intake Container -->
+        <div id="uploadModeContainer">
+          <!-- Empty State Dropzone -->
+          <div id="dropzoneEmpty" class="dropzone-empty">
+            <i data-lucide="upload-cloud" class="dropzone-icon"></i>
+            <span class="dropzone-title">Upload a file (PDF | DOCX | TXT | MD)</span>
+            <span class="dropzone-sub">Drag and drop files here or click to browse</span>
+          </div>
+
+          <!-- Document Grid (Populated dynamically) -->
+          <div id="docsGrid" class="docs-grid" style="display: none;"></div>
+        </div>
+
+        <!-- Mode B: Text Prompt Intake Container -->
+        <div id="promptModeContainer" class="prompt-box-wrap" style="display: none;">
+          <textarea
+            id="promptTextarea"
+            class="prompt-textarea"
+            placeholder="Type or paste unstructured threat intelligence, incident details, or directive prompts here..."
+          ></textarea>
+        </div>
+
+        <!-- Action Control Bar -->
+        <div class="action-controls-row">
+          <div class="controls-left-group">
+            <button type="button" id="addMoreFilesBtn" class="secondary-pill-btn" style="display: none;">
+              <i data-lucide="file-up" style="width: 16px; height: 16px;"></i>
+              <span>Add Document</span>
+            </button>
+
+            <button type="button" id="openConfigBtn" class="secondary-pill-btn">
+              <i data-lucide="sliders-horizontal" style="width: 16px; height: 16px;"></i>
+              <span>Parameters</span>
+            </button>
+          </div>
+
+          <div>
+            <button type="button" id="proceedBtn" class="interactive-proceed-btn" disabled>
+              <span id="proceedBtnText">Proceed</span>
+              <i data-lucide="arrow-right" style="width: 18px; height: 18px;"></i>
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Window 2: Pipeline Execution Tracker -->
+    <section id="pipelineTrackerSection" class="tracker-window" style="display: none;">
+      <div class="tracker-card">
+        <div class="tracker-header-strip">
+          <div>
+            <h3 id="trackerStageTitle" class="tracker-title">Executing Synthesis</h3>
+            <p id="trackerStageSub" class="tracker-sub">Analyzing document context and synthesizing assets...</p>
+          </div>
+
+          <div id="trackerStatusAction">
+            <button type="button" id="cancelPipelineBtn" class="cancel-pipeline-btn">
+              <i data-lucide="x-circle" style="width: 16px; height: 16px;"></i>
+              <span>Cancel</span>
+            </button>
+            <div id="completeBadge" class="complete-badge" style="display: none;">
+              <i data-lucide="check-circle-2" style="width: 16px; height: 16px; color: #047857;"></i>
+              <span id="completeTimeText">Completed in 2.1s</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="progress-track-wrapper">
+          <div class="progress-labels">
+            <span>Progress Status</span>
+            <span id="progressPercentText" style="font-family: monospace;">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="progressBarFill" class="progress-bar-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Window 3: Generated Deliverables Carousel -->
+    <section id="carouselSection" class="carousel-section" style="display: none;">
+      <div class="carousel-section-header">
+        <div class="carousel-title-wrap">
+          <div class="carousel-icon-box">
+            <i data-lucide="sparkles" style="width: 20px; height: 20px;"></i>
+          </div>
+          <h2 class="carousel-section-title">GENERATED DELIVERABLES</h2>
+        </div>
+        <span id="deliverablesCountBadge" class="count-pill-badge">5 Deliverables Ready</span>
+      </div>
+
+      <div class="carousel-main-window">
+        <div class="carousel-slide-content">
+          <!-- Slide Top Info Strip -->
+          <div class="carousel-slide-header">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span id="carouselHeadingBadge" class="carousel-heading-badge">1 - Summary</span>
+              <span id="carouselTypeBadge" class="carousel-type-badge">Executive Briefing</span>
+            </div>
+            <span id="carouselIndexCounter" class="carousel-index-counter">1 / 5</span>
+          </div>
+
+          <!-- Slide Content Box -->
+          <div class="carousel-body-box">
+            <h3 id="carouselItemTitle" class="carousel-item-title">Executive Intelligence Summary</h3>
+            <p id="carouselItemDesc" class="carousel-item-desc">High-level strategic takeaway, operational impact, and recommendations.</p>
+          </div>
+
+          <!-- Slide Footer & Controls -->
+          <div class="carousel-footer-bar">
+            <div>
+              <button type="button" id="carouselActionBtn" class="interactive-proceed-btn">
+                <span>View Full Summary</span>
+              </button>
+            </div>
+
+            <!-- Dots & Navigation Arrows -->
+            <div style="display: flex; align-items: center; gap: 14px;">
+              <div id="carouselDots" class="carousel-dots"></div>
+              <div class="carousel-nav-btns">
+                <button type="button" id="carouselPrevBtn" class="carousel-nav-btn" title="Previous Slide">
+                  <i data-lucide="chevron-left" style="width: 20px; height: 20px;"></i>
+                </button>
+                <button type="button" id="carouselNextBtn" class="carousel-nav-btn" title="Next Slide">
+                  <i data-lucide="chevron-right" style="width: 20px; height: 20px;"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- Window 4: Detailed Deliverable Artifact Results -->
+    <section id="artifactSection" class="artifact-results-window" style="display: none;">
+      <div class="artifact-card">
+        
+        <!-- Status Header Strip -->
+        <div class="artifact-top-strip">
+          <div class="badge-row">
+            <span class="chip-badge success">Synthesis Complete</span>
+            <span id="artifactModelBadge" class="chip-badge">Offline Model: qwen3:8b</span>
+            <span id="artifactTierBadge" class="chip-badge" style="font-family: monospace;">RESTRICTED</span>
+          </div>
+          <h2 id="artifactMainTitle" class="artifact-main-title">Intelligence Briefing Report</h2>
+        </div>
+
+        <!-- 1. Executive Summary Block -->
+        <div id="execSummaryBlock" class="deliverable-card-block" style="display: none;">
+          <div class="deliverable-header">
+            <div class="deliverable-title">
+              <i data-lucide="briefcase" style="width: 18px; height: 18px;"></i>
+              <span>Executive Summary</span>
+            </div>
+            <button type="button" id="copyExecBtn" class="copy-btn">
+              <i data-lucide="copy" style="width: 14px; height: 14px;"></i>
+              <span>Copy Text</span>
+            </button>
+          </div>
+          <h4 id="execHeadline" style="font-size: 1.1rem; font-weight: 800; color: #1E293B; margin-bottom: 0.5rem;"></h4>
+          <p id="execContext" style="font-size: 0.9rem; color: #475569; margin-bottom: 0.75rem; line-height: 1.6;"></p>
+          <div style="margin-top: 1rem;">
+            <strong style="font-size: 0.8rem; text-transform: uppercase; color: var(--rosewood);">Key Findings:</strong>
+            <ul id="execFindingsList" class="custom-bullet-list" style="margin-top: 0.4rem;"></ul>
+          </div>
+        </div>
+
+        <!-- 2. Presentation Deck Block -->
+        <div id="presentationBlock" class="deliverable-card-block" style="display: none;">
+          <div class="deliverable-header">
+            <div class="deliverable-title">
+              <i data-lucide="presentation" style="width: 18px; height: 18px;"></i>
+              <span>PowerPoint Presentation Deck</span>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button type="button" id="openSlideModalBtn" class="secondary-pill-btn">
+                <i data-lucide="eye" style="width: 14px; height: 14px;"></i>
+                <span>Preview Slides</span>
+              </button>
+              <button type="button" id="downloadPptxBtn" class="interactive-proceed-btn" style="padding: 6px 18px; font-size: 0.75rem;">
+                <i data-lucide="download" style="width: 14px; height: 14px;"></i>
+                <span>Download .pptx</span>
+              </button>
+            </div>
+          </div>
+          <p id="deckSummaryText" style="font-size: 0.9rem; color: #475569; line-height: 1.5;"></p>
+          <div id="deckSlidesPreview" style="margin-top: 1rem; display: flex; flex-direction: column; gap: 8px;"></div>
+        </div>
+
+        <!-- 3. Security Advisory PDF Block -->
+        <div id="advisoryBlock" class="deliverable-card-block" style="display: none;">
+          <div class="deliverable-header">
+            <div class="deliverable-title">
+              <i data-lucide="file-text" style="width: 18px; height: 18px;"></i>
+              <span>Official Security Advisory (PDF)</span>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button type="button" id="openAdvModalBtn" class="secondary-pill-btn">
+                <i data-lucide="eye" style="width: 14px; height: 14px;"></i>
+                <span>Preview Document</span>
+              </button>
+              <button type="button" id="downloadPdfBtn" class="interactive-proceed-btn" style="padding: 6px 18px; font-size: 0.75rem;">
+                <i data-lucide="download" style="width: 14px; height: 14px;"></i>
+                <span>Download .pdf</span>
+              </button>
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem;">
+            <h4 id="advTitleText" style="font-size: 1.05rem; font-weight: 800; color: #1E293B;"></h4>
+            <span id="advSeverityBadge" class="chip-badge" style="background: #FEE2E2; color: #B91C1C; font-weight: 800;">HIGH</span>
+          </div>
+          <p id="advOverviewText" style="font-size: 0.88rem; color: #475569; line-height: 1.6;"></p>
+        </div>
+
+        <!-- 4. Infographic & Metrics Block -->
+        <div id="infographicBlock" class="deliverable-card-block" style="display: none;">
+          <div class="deliverable-header">
+            <div class="deliverable-title">
+              <i data-lucide="bar-chart-3" style="width: 18px; height: 18px;"></i>
+              <span>Visual Infographic & Threat Telemetry</span>
+            </div>
+            <button type="button" id="downloadSvgBtn" class="copy-btn">
+              <i data-lucide="download" style="width: 14px; height: 14px;"></i>
+              <span>Download SVG</span>
+            </button>
+          </div>
+          <h4 id="infoHeadlineText" style="font-size: 1.1rem; font-weight: 800; color: #1E293B; margin-bottom: 0.5rem;"></h4>
+          <p id="infoSummaryText" style="font-size: 0.9rem; color: #475569; line-height: 1.5;"></p>
+          
+          <!-- 4-Metric Grid -->
+          <div id="infoMetricsGrid" class="metrics-quad-grid"></div>
+
+          <!-- Dynamic Vector Graphic SVG Render -->
+          <div id="svgContainer" class="svg-render-wrap"></div>
+        </div>
+
+        <!-- 5. Social Posts Block -->
+        <div id="socialBlock" class="deliverable-card-block" style="display: none;">
+          <div class="deliverable-header">
+            <div class="deliverable-title">
+              <i data-lucide="share-2" style="width: 18px; height: 18px;"></i>
+              <span>Multi-Channel Social Broadcasts</span>
+            </div>
+          </div>
+          
+          <!-- LinkedIn Post -->
+          <div style="background: #FFFFFF; border: 1.5px solid rgba(122, 62, 72, 0.2); border-radius: 12px; padding: 1rem; margin-bottom: 1rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+              <span style="font-size: 0.8rem; font-weight: 800; color: #0A66C2;">LinkedIn Broadcast</span>
+              <button type="button" id="copyLinkedinBtn" class="copy-btn">
+                <i data-lucide="copy" style="width: 12px; height: 12px;"></i>
+                <span>Copy Post</span>
+              </button>
+            </div>
+            <pre id="linkedinPostText" style="white-space: pre-wrap; font-family: var(--font-sans); font-size: 0.85rem; color: #334155; line-height: 1.5;"></pre>
+          </div>
+
+          <!-- Twitter Post -->
+          <div style="background: #FFFFFF; border: 1.5px solid rgba(122, 62, 72, 0.2); border-radius: 12px; padding: 1rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+              <span style="font-size: 0.8rem; font-weight: 800; color: #0F172A;">Twitter / X Thread</span>
+              <button type="button" id="copyTwitterBtn" class="copy-btn">
+                <i data-lucide="copy" style="width: 12px; height: 12px;"></i>
+                <span>Copy Thread</span>
+              </button>
+            </div>
+            <pre id="twitterPostText" style="white-space: pre-wrap; font-family: var(--font-sans); font-size: 0.85rem; color: #334155; line-height: 1.5;"></pre>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Slide Viewer Modal -->
+  <div id="slideViewerModal" class="modal-overlay">
+    <div class="modal-dialog" style="max-width: 980px;">
+      <div class="modal-header">
+        <div>
+          <h3 id="slideModalTitle" class="modal-title">Presentation Deck</h3>
+          <span id="slideCounterText" style="font-size: 0.75rem; color: #CBD5E1;">Slide 1 of 3</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <button type="button" id="slideModalDownloadBtn" class="interactive-proceed-btn" style="padding: 6px 14px; font-size: 0.75rem;">
+            <i data-lucide="download" style="width: 14px; height: 14px;"></i>
+            <span>Download .pptx</span>
+          </button>
+          <button type="button" id="closeSlideModalBtn" class="modal-close-btn">
+            <i data-lucide="x" style="width: 20px; height: 20px;"></i>
+          </button>
+        </div>
+      </div>
+      
+      <div class="modal-body">
+        <div class="slide-canvas-dark">
+          <!-- 16:9 Canvas -->
+          <div class="slide-canvas-16-9">
+            <div>
+              <span id="slideCategoryChip" class="slide-category-chip">OVERVIEW</span>
+              <h2 id="slideTitleText" class="slide-canvas-title">Executive Briefing</h2>
+            </div>
+            <div id="slideContentGrid" class="slide-canvas-grid has-metric">
+              <div>
+                <ul id="slideBulletsList" class="custom-bullet-list"></ul>
+              </div>
+              <div id="slideMetricCard" class="slide-metric-card">
+                <div id="slideMetricVal" class="slide-metric-val">99.4%</div>
+                <div id="slideMetricLabel" class="slide-metric-label">Verification Score</div>
+              </div>
+            </div>
+            <div style="font-size: 0.65rem; color: #94A3B8; text-transform: uppercase;">
+              SOVEREIGN CLASSIFICATION // NITROUS ENGINE // SPRING BOOT
+            </div>
+          </div>
+
+          <!-- Navigation & Speaker Notes -->
+          <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 1rem;">
+            <button type="button" id="slidePrevBtn" class="carousel-nav-btn" title="Previous Slide">
+              <i data-lucide="chevron-left" style="width: 20px; height: 20px;"></i>
+            </button>
+            <span style="color: #94A3B8; font-size: 0.8rem; font-weight: 700;">Use arrows to navigate</span>
+            <button type="button" id="slideNextBtn" class="carousel-nav-btn" title="Next Slide">
+              <i data-lucide="chevron-right" style="width: 20px; height: 20px;"></i>
+            </button>
+          </div>
+
+          <!-- Speaker Notes Box -->
+          <div class="speaker-notes-box">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
+              <strong style="color: #94A3B8; font-size: 0.75rem; text-transform: uppercase;">Speaker Notes</strong>
+              <button type="button" id="copySpeakerNotesBtn" class="copy-btn" style="padding: 2px 8px; font-size: 0.7rem;">Copy</button>
+            </div>
+            <p id="speakerNotesText">No narration available for this slide.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Advisory Viewer Modal -->
+  <div id="advisoryViewerModal" class="modal-overlay">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title">Official Security Advisory</h3>
+          <span id="advModalIdText" style="font-size: 0.75rem; color: #CBD5E1; font-family: monospace;">CHITRA-ADV-2026-01</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <button type="button" id="advModalDownloadBtn" class="interactive-proceed-btn" style="padding: 6px 14px; font-size: 0.75rem;">
+            <i data-lucide="download" style="width: 14px; height: 14px;"></i>
+            <span>Download .pdf</span>
+          </button>
+          <button type="button" id="closeAdvModalBtn" class="modal-close-btn">
+            <i data-lucide="x" style="width: 20px; height: 20px;"></i>
+          </button>
+        </div>
+      </div>
+      <div class="modal-body" style="line-height: 1.6;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: 1px solid #E2E8F0;">
+          <h2 id="advModalTitleText" style="font-size: 1.25rem; font-weight: 800; color: #0F172A;"></h2>
+          <span id="advModalSeverityText" class="chip-badge" style="background: #FEE2E2; color: #B91C1C; font-weight: 800;">HIGH</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 1rem;">
+          <div>
+            <strong style="color: var(--rosewood); font-size: 0.85rem; text-transform: uppercase;">1. Threat Overview</strong>
+            <p id="advModalOverviewText" style="font-size: 0.88rem; color: #334155; margin-top: 0.25rem;"></p>
+          </div>
+          <div>
+            <strong style="color: var(--rosewood); font-size: 0.85rem; text-transform: uppercase;">2. Target & Affected Systems</strong>
+            <ul id="advModalSystemsList" class="custom-bullet-list" style="margin-top: 0.35rem;"></ul>
+          </div>
+          <div>
+            <strong style="color: var(--rosewood); font-size: 0.85rem; text-transform: uppercase;">3. Indicators of Compromise (IoC)</strong>
+            <ul id="advModalIocsList" class="custom-bullet-list" style="margin-top: 0.35rem; font-family: monospace;"></ul>
+          </div>
+          <div>
+            <strong style="color: var(--rosewood); font-size: 0.85rem; text-transform: uppercase;">4. Statutory Remediation Steps</strong>
+            <ul id="advModalMitigationsList" class="custom-bullet-list" style="margin-top: 0.35rem;"></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Info Modal -->
+  <div id="infoModal" class="modal-overlay">
+    <div class="modal-dialog" style="max-width: 440px;">
+      <div class="modal-header">
+        <h3 class="modal-title">CHITRA (Team NiTRO+)</h3>
+        <button type="button" id="closeInfoModalBtn" class="modal-close-btn">
+          <i data-lucide="x" style="width: 20px; height: 20px;"></i>
+        </button>
+      </div>
+      <div class="modal-body" style="text-align: center; padding: 2.5rem 1.5rem;">
+        <div style="font-size: 1.75rem; font-weight: 800; letter-spacing: 0.1em; color: var(--rosewood); font-family: var(--font-heading);">
+          AMRATANSH
+        </div>
+      </div>
+      <div style="padding: 1rem 1.5rem; background: #F8FAFC; border-top: 1px solid #E2E8F0; display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; font-weight: 700; color: #64748B;">
+        <span>CHITRA - BY TEAM NiTRO+</span>
+        <button type="button" id="confirmInfoCloseBtn" class="secondary-pill-btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Configuration Parameters Drawer (Slide-Over) -->
+  <div id="configDrawerOverlay" class="drawer-overlay">
+    <aside class="drawer-aside">
+      <div>
+        <!-- Header -->
+        <div class="drawer-header">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <div style="padding: 6px; border-radius: 8px; background: var(--bg-rose-soft); color: var(--rosewood); display: flex;">
+              <i data-lucide="sliders-horizontal" style="width: 18px; height: 18px;"></i>
+            </div>
+            <div>
+              <h3 style="font-size: 1rem; font-weight: 800; color: #0F172A;">Parameters</h3>
+              <p style="font-size: 0.75rem; color: #64748B;">Fine-tune generation targets</p>
+            </div>
+          </div>
+          <button type="button" id="closeDrawerBtn" class="modal-close-btn" style="color: #64748B;">
+            <i data-lucide="x" style="width: 20px; height: 20px;"></i>
+          </button>
+        </div>
+
+        <!-- Deliverables Multi-select -->
+        <div class="drawer-field-group">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+            <label class="drawer-label" style="margin-bottom: 0;">Deliverables (<span id="selectedFormatsCount">7</span>)</label>
+            <button type="button" id="toggleAllFormatsBtn" style="background: none; border: none; color: var(--rosewood); font-size: 0.75rem; font-weight: 700; cursor: pointer;">
+              Reset
+            </button>
+          </div>
+          <div id="formatsList" class="format-pill-select-list">
+            <!-- Format items injected by JS -->
+          </div>
+        </div>
+
+        <!-- Document Type -->
+        <div class="drawer-field-group">
+          <label class="drawer-label">Document Type</label>
+          <select id="docTypeSelect" class="drawer-select">
+            <option value="Auto-Detect (AI)">Auto-Detect (AI)</option>
+            <option value="Security Advisory">Security Advisory</option>
+            <option value="Incident Report">Incident Report</option>
+            <option value="Threat Intelligence">Threat Intelligence</option>
+            <option value="Policy Document">Policy Document</option>
+            <option value="Research Paper">Research Paper</option>
+            <option value="Announcement">Announcement</option>
+            <option value="News Article">News Article</option>
+            <option value="Free-form Prompt">Free-form Prompt</option>
+          </select>
+        </div>
+
+        <!-- Briefing Tone -->
+        <div class="drawer-field-group">
+          <label class="drawer-label">Briefing Tone</label>
+          <div id="tonePillsGroup" style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+            <button type="button" class="format-option-row checked" data-tone="Executive Briefing">Executive Briefing</button>
+            <button type="button" class="format-option-row" data-tone="Technical Analysis">Technical Analysis</button>
+            <button type="button" class="format-option-row" data-tone="Public Alert">Public Alert</button>
+            <button type="button" class="format-option-row" data-tone="Plain Language">Plain Language</button>
+          </div>
+        </div>
+
+        <!-- Target Audience -->
+        <div class="drawer-field-group">
+          <label class="drawer-label">Target Audience</label>
+          <select id="targetAudienceSelect" class="drawer-select">
+            <option value="Common Public">Common Public</option>
+            <option value="Educated People">Educated People</option>
+            <option value="Leadership / Executives">Leadership / Executives</option>
+            <option value="GenZ">GenZ</option>
+            <option value="Kids">Kids</option>
+          </select>
+        </div>
+
+        <!-- Classification Tier -->
+        <div class="drawer-field-group">
+          <label class="drawer-label">Classification Tier</label>
+          <div id="tierPillsGroup" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;">
+            <button type="button" class="format-option-row" data-tier="RESTRICTED">RESTRICTED</button>
+            <button type="button" class="format-option-row" data-tier="CONFIDENTIAL">CONFIDENTIAL</button>
+            <button type="button" class="format-option-row checked" data-tier="PUBLIC">PUBLIC</button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Drawer Footer Apply Button -->
+      <div style="padding-top: 1rem; border-top: 1px solid #E2E8F0; margin-top: 1.5rem;">
+        <button type="button" id="applyConfigBtn" class="interactive-proceed-btn" style="width: 100%; border-radius: 12px;">
+          <span>Apply Parameters</span>
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Footer -->
+  <footer class="app-footer">
+    <p>CHITRA - BY TEAM NiTRO+</p>
+  </footer>
+
+  <!-- Application Logic -->
+  <script src="app.js"></script>
+  <script>
+    // Initialize Lucide icons on DOM ready
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+    });
+  </script>
+</body>
+</html>
